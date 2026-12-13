@@ -1,0 +1,92 @@
+# GraphCLI
+
+A graphing calculator for the terminal, written in plain Java. Type a function, see its graph right in the terminal, and save it as an image.
+
+```
+> java GraphCLI "x^3 - 4x" "2sin(x)" --x -5:5
+
+                            █▀  █▄      |                 █
+                           ▄▀    █▄     |                 █
+                           █      █     |                ▄▀
+                          █▀       █    |                █
+▀▀▀▀▀█▄                   █        ▀▄   |       ▄█▀▀▀▀▀█▄█
+      ▀█▄                ▄▀         █   |     ▄█▀       ▀█▄
+        █▄               █          ▀█  |    ▄█          █▀█
+         ▀█              █           █  |   █▀          ▄▀ ▀█
+          ▀█            ▄▀            █ |  █▀           █    █
+           ▀█           █             █ | █▀            █     █▄
+            ▀█          █              █|█              █      █▄
+             ▀█         █              ██               █       █▄
+--------------▀█-------█---------------██--------------█---------█▄-------------
+               ▀█      █              █ █              █          █▄
+                ▀█     █            ▄█  |█             █           █▄
+                  █    █           ▄█   |█            ▄▀            █▄
+                   █▄ ▄▀          ▄█    | █           █              █▄
+                    █▄█          █▀     | █▄          █               ▀█
+                     ▀█▄       ▄█▀      |  █         ▄▀                ▀█▄
+                      █▀█▄▄▄▄▄█▀        |  ▀▄        █                   ▀█▄▄▄▄▄
+                      █                 |   █       ▄█
+                     ▄▀                 |    █      █
+                     █                  |    ▀█    ▄▀
+                     █                  |     ▀█  ▄█
+
+x -5 to 5   y -3 to 3
+y1 = x^3 - 4x   Roots in view: -2, 0, 2
+y2 = 2sin(x)   Roots in view: -3.1416, 0, 3.1416
+```
+
+The same graph saved with `--out graph.png`:
+
+![The graph as a PNG](graph.png)
+
+## Features
+
+- Draws up to four functions in the terminal, with colours where the terminal supports them
+- Finds the roots in the visible range
+- Saves the graph as a PNG or opens it as an image
+- Interactive mode: add functions, zoom with `+` and `-`, move with `left`, `right`, `up` and `down`
+- Works in scripts: one command in, one image out
+- No libraries needed
+
+## Run it
+
+You need a JDK (Java 8 or newer).
+
+```
+javac -encoding UTF-8 *.java
+java GraphCLI
+```
+
+| Option | Meaning |
+|---|---|
+| `--x -5:5` | range of x, also accepts `-2pi:2pi` |
+| `--y -2:2` | range of y |
+| `--out graph.png` | save as a PNG, replacing a file with the same name |
+| `--open` | show the graph as an image |
+| `--window` | open the window version, with dragging and zooming |
+| `--color`, `--plain` | force colours on or off |
+
+Without a function, GraphCLI starts in interactive mode. Type `help` there to see the commands.
+Run the tests with `java GraphTest`.
+
+## What you can type
+
+| | |
+|---|---|
+| Operators | `+ - * / ^` and brackets |
+| Short multiplication | `2x`, `3(x+1)`, `xsin(x)` |
+| Functions | `sin cos tan asin acos atan sqrt cbrt abs exp ln log` |
+| Constants | `pi`, `e` |
+
+`log` is base 10 and angles are in radians. Multiplication and division go from left to right, so `1/2x` means `(1/2)x`.
+
+## How it works
+
+- **`Expression`** reads the text with a recursive descent parser. Each priority level has its own method, so `2+3*4` is calculated in the right order.
+- **`RootFinder`** samples the visible range at 2,001 points. Where the sign changes, it narrows the gap with bisection. It also checks for curves that only touch the axis, such as `x^2`, and skips false crossings, such as the one in `1/x`.
+- **`TerminalGraph`** splits each character into an upper and a lower half, which doubles the vertical resolution.
+- **`GraphPanel`** draws the image and the window version, and leaves a gap where a curve breaks, such as in `tan(x)`.
+
+## Limits
+
+The root search is numerical. Two roots that are very close together can be missed until you use a smaller range, and only real roots are shown.
