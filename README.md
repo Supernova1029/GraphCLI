@@ -1,5 +1,7 @@
 # GraphCLI
 
+[![Tests](https://github.com/Supernova1029/GraphCLI/actions/workflows/tests.yml/badge.svg)](https://github.com/Supernova1029/GraphCLI/actions/workflows/tests.yml)
+
 A graphing calculator for the terminal, written in plain Java. Type a function, see its graph right in the terminal, and save it as an image.
 
 ```
