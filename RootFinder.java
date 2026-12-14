@@ -51,6 +51,50 @@ public class RootFinder {
         return roots;
     }
 
+    /** Nilai x tempat dua grafik berpotongan, yaitu akar dari f(x) - g(x). */
+    public static List<Double> intersections(DoubleUnaryOperator f, DoubleUnaryOperator g, double from, double to) {
+        if (same(f, g, from, to)) return new ArrayList<>();
+        return find(x -> difference(f.applyAsDouble(x), g.applyAsDouble(x)), from, to);
+    }
+
+    /** Apakah kedua grafiknya berimpit di seluruh rentang, seperti (x+1)^2 dan x^2 + 2x + 1? */
+    public static boolean same(DoubleUnaryOperator f, DoubleUnaryOperator g, double from, double to) {
+        boolean defined = false;
+        for (int i = 0; i <= SAMPLES; i++) {
+            double x = from + i * (to - from) / SAMPLES;
+            double a = f.applyAsDouble(x);
+            double b = g.applyAsDouble(x);
+            if (isFinite(a) != isFinite(b)) return false;
+            if (!isFinite(a)) continue;
+            if (Math.abs(a - b) > 1e-12 * Math.max(1, Math.max(Math.abs(a), Math.abs(b)))) return false;
+            defined = true;
+        }
+        return defined;
+    }
+
+    /** Selisih yang hanya berasal dari pembulatan double dianggap nol. */
+    private static double difference(double a, double b) {
+        double d = a - b;
+        if (!isFinite(d)) return d; // di asimtot seperti 1/x tidak ada titik potong
+        return Math.abs(d) <= 4 * Math.ulp(Math.max(Math.abs(a), Math.abs(b))) ? 0 : d;
+    }
+
+    /** Daftar titik potong dalam bentuk teks, misalnya "(-2, 4), (3, 9)". */
+    public static String describeIntersections(DoubleUnaryOperator f, DoubleUnaryOperator g, double from, double to) {
+        if (same(f, g, from, to)) return "Same graph in this x range";
+        List<Double> points = intersections(f, g, from, to);
+        if (points.isEmpty()) return "No intersections in this x range";
+        int shown = points.size() > 6 ? 3 : points.size();
+        StringBuilder s = new StringBuilder("Intersections: ");
+        for (int i = 0; i < shown; i++) {
+            double x = points.get(i);
+            s.append(i > 0 ? ", " : "").append("(").append(GraphPanel.format(x)).append(", ")
+                    .append(GraphPanel.format(f.applyAsDouble(x))).append(")");
+        }
+        if (points.size() > shown) s.append(" and ").append(points.size() - shown).append(" more");
+        return s.toString();
+    }
+
     /** Daftar akar dalam bentuk teks. Daftar yang panjang diringkas supaya muat. */
     public static String describe(List<Double> roots) {
         if (roots.isEmpty()) return "No roots in view";
