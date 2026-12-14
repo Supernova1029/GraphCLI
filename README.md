@@ -1,5 +1,7 @@
 # GraphCLI
 
+[![Tests](https://github.com/Supernova1029/GraphCLI/actions/workflows/tests.yml/badge.svg)](https://github.com/Supernova1029/GraphCLI/actions/workflows/tests.yml)
+
 A graphing calculator for the terminal, written in plain Java. Type a function, see its graph right in the terminal, and save it as an image.
 
 ```
@@ -33,6 +35,7 @@ A graphing calculator for the terminal, written in plain Java. Type a function, 
 x -5 to 5   y -3 to 3
 y1 = x^3 - 4x   Roots in view: -2, 0, 2
 y2 = 2sin(x)   Roots in view: -3.1416, 0, 3.1416
+y1 and y2   Intersections: (-2.18, -1.6402), (0, 0), (2.18, 1.6402)
 ```
 
 The same graph saved with `--out graph.png`:
@@ -43,6 +46,7 @@ The same graph saved with `--out graph.png`:
 
 - Draws up to four functions in the terminal, with colours where the terminal supports them
 - Finds the roots in the visible range
+- Finds where the graphs intersect
 - Saves the graph as a PNG or opens it as an image
 - Interactive mode: add functions, zoom with `+` and `-`, move with `left`, `right`, `up` and `down`
 - Works in scripts: one command in, one image out
@@ -83,10 +87,10 @@ Run the tests with `java GraphTest`.
 ## How it works
 
 - **`Expression`** reads the text with a recursive descent parser. Each priority level has its own method, so `2+3*4` is calculated in the right order.
-- **`RootFinder`** samples the visible range at 2,001 points. Where the sign changes, it narrows the gap with bisection. It also checks for curves that only touch the axis, such as `x^2`, and skips false crossings, such as the one in `1/x`.
+- **`RootFinder`** samples the visible range at 2,001 points. Where the sign changes, it narrows the gap with bisection. It also checks for curves that only touch the axis, such as `x^2`, and skips false crossings, such as the one in `1/x`. Intersections of `f` and `g` are the roots of `f(x) - g(x)`.
 - **`TerminalGraph`** splits each character into an upper and a lower half, which doubles the vertical resolution.
 - **`GraphPanel`** draws the image and the window version, and leaves a gap where a curve breaks, such as in `tan(x)`.
 
 ## Limits
 
-The root search is numerical. Two roots that are very close together can be missed until you use a smaller range, and only real roots are shown.
+The search for roots and intersections is numerical. Two of them that are very close together can be missed until you use a smaller range, and only real roots are shown. Intersections are listed for the whole x range, even when their y value is above or below the view.

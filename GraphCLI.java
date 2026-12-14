@@ -238,6 +238,12 @@ public class GraphCLI {
             String roots = RootFinder.describe(RootFinder.find(functions.get(i), x[0], x[1]));
             System.out.println(TerminalGraph.paint(i, "y" + (i + 1) + " = " + names.get(i), color) + "   " + roots);
         }
+        for (int i = 0; i < functions.size(); i++) {
+            for (int j = i + 1; j < functions.size(); j++) {
+                System.out.println("y" + (i + 1) + " and y" + (j + 1) + "   "
+                        + RootFinder.describeIntersections(functions.get(i), functions.get(j), x[0], x[1]));
+            }
+        }
     }
 
     private static String text(double[] range) {
