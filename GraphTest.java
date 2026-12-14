@@ -1,4 +1,5 @@
 import java.util.List;
+import java.util.function.DoubleUnaryOperator;
 
 /** Tes sederhana tanpa pustaka tambahan. Jalankan: java GraphTest */
 public class GraphTest {
@@ -46,6 +47,28 @@ public class GraphTest {
         roots("5");
         roots("1000000x - 1", 1e-6);
 
+        intersections("x^2", "x + 6", -2, 3);
+        intersections("x^3 - 4x", "2sin(x)", -2.179998, 0, 2.179998);
+        intersections("x^2 + 1000", "2x + 999", 1);
+        intersections("x^2", "x - 5");
+        intersections("x", "x + 1");
+        intersections("1/x", "x", -1, 1);
+        intersections("1/x", "0");
+        intersections("sqrt(x-2) + 1", "1", 2);
+        intersections("abs(x)", "2", -2, 2);
+        intersections("(x+1)^2", "x^2 + 2x + 1");
+
+        same("(x+1)^2", "x^2 + 2x + 1", true);
+        same("sqrt(x)", "x^0.5", true);
+        same("x", "abs(x)", false);
+        same("x", "x + 0.001", false);
+        same("sqrt(-1)", "ln(-1)", false);
+
+        describe("x^2", "x + 6", "Intersections: (-2, 4), (3, 9)");
+        describe("x", "x + 1", "No intersections in this x range");
+        describe("2x", "x + x", "Same graph in this x range");
+        describe("sin(x)", "0", "Intersections: (-9.4248, 0), (-6.2832, 0), (-3.1416, 0) and 4 more");
+
         System.out.println((total - failed) + " of " + total + " tests passed");
         if (failed > 0) System.exit(1);
     }
@@ -73,6 +96,30 @@ public class GraphTest {
             for (int i = 0; same && i < expected.length; i++) same = Math.abs(found.get(i) - expected[i]) < 1e-6;
             check(same, "roots of " + text + " gave " + found);
         }
+    }
+
+    /** Hasilnya harus sama kalau kedua fungsinya ditukar. */
+    private static void intersections(String first, String second, double... expected) {
+        DoubleUnaryOperator f = Expression.parse(first);
+        DoubleUnaryOperator g = Expression.parse(second);
+        for (double[] range : new double[][] {{-10, 10}, {-10.037, 9.871}}) {
+            for (boolean swap : new boolean[] {false, true}) {
+                List<Double> found = RootFinder.intersections(swap ? g : f, swap ? f : g, range[0], range[1]);
+                boolean same = found.size() == expected.length;
+                for (int i = 0; same && i < expected.length; i++) same = Math.abs(found.get(i) - expected[i]) < 1e-4;
+                check(same, "intersections of " + first + " and " + second + " gave " + found);
+            }
+        }
+    }
+
+    private static void same(String first, String second, boolean expected) {
+        boolean actual = RootFinder.same(Expression.parse(first), Expression.parse(second), -10, 10);
+        check(actual == expected, first + " and " + second + " same graph: " + actual);
+    }
+
+    private static void describe(String first, String second, String expected) {
+        String actual = RootFinder.describeIntersections(Expression.parse(first), Expression.parse(second), -10, 10);
+        check(actual.equals(expected), first + " and " + second + " described as " + actual);
     }
 
     private static void check(boolean ok, String message) {
