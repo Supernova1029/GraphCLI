@@ -237,6 +237,7 @@ public class GraphCLI {
         for (int i = 0; i < functions.size(); i++) {
             String roots = RootFinder.describe(RootFinder.find(functions.get(i), x[0], x[1]));
             System.out.println(TerminalGraph.paint(i, "y" + (i + 1) + " = " + names.get(i), color) + "   " + roots);
+            System.out.println("    " + RootFinder.describeTurningPoints(functions.get(i), x[0], x[1]));
         }
         for (int i = 0; i < functions.size(); i++) {
             for (int j = i + 1; j < functions.size(); j++) {
