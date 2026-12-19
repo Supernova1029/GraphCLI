@@ -105,6 +105,95 @@ public class RootFinder {
         return s.toString();
     }
 
+    /** Titik balik: puncak (maksimum lokal) atau lembah (minimum lokal) sebuah grafik. */
+    public static class TurningPoint {
+        public final double x, y;
+        public final boolean max;
+
+        TurningPoint(double x, double y, boolean max) {
+            this.x = x;
+            this.y = y;
+            this.max = max;
+        }
+    }
+
+    /**
+     * Mencari puncak dan lembah di satu rentang. Titik yang lebih tinggi (atau lebih rendah) daripada
+     * kedua tetangganya dipersempit dengan membuang sepertiga rentang di tiap langkah.
+     */
+    public static List<TurningPoint> turningPoints(DoubleUnaryOperator f, double from, double to) {
+        List<TurningPoint> points = new ArrayList<>();
+        double step = (to - from) / SAMPLES;
+        double[] x = new double[SAMPLES + 1];
+        double[] y = new double[SAMPLES + 1];
+        for (int i = 0; i <= SAMPLES; i++) {
+            x[i] = from + i * step;
+            y[i] = f.applyAsDouble(x[i]);
+        }
+
+        for (int i = 1; i < SAMPLES; i++) {
+            double a = y[i - 1], b = y[i], c = y[i + 1];
+            if (!isFinite(a) || !isFinite(b) || !isFinite(c)) continue;
+            // puncaknya bisa jatuh tepat di antara dua titik, jadi dua nilai yang sama juga dihitung
+            double after = b == c && i + 2 <= SAMPLES ? y[i + 2] : c;
+            boolean max = b > a && b >= c && after < b;
+            boolean min = b < a && b <= c && after > b;
+            if (!max && !min) continue;
+            // perbedaan sekecil galat pembulatan, seperti di sin(x)^2 + cos(x)^2
+            // atau (x+1)^2 - (x^2 + 2x + 1), bukan titik balik
+            double rise = max ? b - Math.max(a, after) : Math.min(a, after) - b;
+            if (rise <= 1e-13 + 1e-10 * Math.max(Math.abs(a), Math.max(Math.abs(b), Math.abs(c)))) continue;
+
+            double r = extreme(f, x[i - 1], x[i + 1] + (b == c ? step : 0), max);
+            // di puncak grafiknya datar, jadi x hanya tepat sampai sekitar 1e-8. Dirapikan supaya 0 tampil sebagai 0
+            double grid = step * 1e-5;
+            double tidy = Math.rint(r / grid) * grid;
+            if (isFinite(f.applyAsDouble(tidy))) r = tidy;
+            double fr = f.applyAsDouble(r);
+            // di asimtot seperti 1/x atau tan(x) nilainya terus membesar, jadi itu bukan puncak
+            double height = max ? fr - b : b - fr;
+            double around = max ? b - Math.min(a, c) : Math.max(a, c) - b;
+            if (!isFinite(fr) || height < -1e-6 * around || height > 10 * around) continue;
+            if (points.isEmpty() || r - points.get(points.size() - 1).x > step * 0.01) {
+                points.add(new TurningPoint(r, fr, max));
+            }
+        }
+        return points;
+    }
+
+    /** Daftar titik balik dalam bentuk teks, misalnya "Turning points: max (-1, 2), min (1, -2)". */
+    public static String describeTurningPoints(DoubleUnaryOperator f, double from, double to) {
+        List<TurningPoint> points = turningPoints(f, from, to);
+        if (points.isEmpty()) return "No turning points in view";
+        int shown = points.size() > 6 ? 3 : points.size();
+        StringBuilder s = new StringBuilder("Turning points: ");
+        for (int i = 0; i < shown; i++) {
+            TurningPoint p = points.get(i);
+            s.append(i > 0 ? ", " : "").append(p.max ? "max (" : "min (").append(GraphPanel.format(p.x))
+                    .append(", ").append(GraphPanel.format(p.y)).append(")");
+        }
+        if (points.size() > shown) s.append(" and ").append(points.size() - shown).append(" more");
+        return s.toString();
+    }
+
+    /** Titik tertinggi (atau terendah) di antara a dan b. */
+    private static double extreme(DoubleUnaryOperator f, double a, double b, boolean max) {
+        for (int i = 0; i < 100; i++) {
+            double left = a + (b - a) / 3;
+            double right = b - (b - a) / 3;
+            double fl = f.applyAsDouble(left), fr = f.applyAsDouble(right);
+            if (max ? fl > fr : fl < fr) b = right;
+            else a = left;
+        }
+        // di dekat asimtot titik tengahnya bisa jatuh di sisi seberang, jadi yang terbaik dari ketiganya dipakai
+        double best = (a + b) / 2;
+        for (double candidate : new double[] {a, b}) {
+            double fc = f.applyAsDouble(candidate), fb = f.applyAsDouble(best);
+            if (!isFinite(fb) || (isFinite(fc) && (max ? fc > fb : fc < fb))) best = candidate;
+        }
+        return best;
+    }
+
     /** Metode bagi dua: rentangnya dipotong separuh terus, dan bagian yang tandanya berubah disimpan. */
     private static double bisect(DoubleUnaryOperator f, double a, double b, double fa) {
         for (int i = 0; i < 80; i++) {

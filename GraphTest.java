@@ -69,6 +69,28 @@ public class GraphTest {
         describe("2x", "x + x", "Same graph in this x range");
         describe("sin(x)", "0", "Intersections: (-9.4248, 0), (-6.2832, 0), (-3.1416, 0) and 4 more");
 
+        turningPoints("x^3 - 3x", "max", -1, "min", 1);
+        turningPoints("x^2", "min", 0);
+        turningPoints("-(x-1.2345)^2 + 4", "max", 1.2345);
+        turningPoints("x^4", "min", 0);
+        turningPoints("abs(x-3)", "min", 3);
+        turningPoints("sin(x)", "min", -2.5 * Math.PI, "max", -1.5 * Math.PI, "min", -0.5 * Math.PI,
+                "max", 0.5 * Math.PI, "min", 1.5 * Math.PI, "max", 2.5 * Math.PI);
+        turningPoints("x^3");
+        turningPoints("2x + 1");
+        turningPoints("5");
+        turningPoints("1/x");
+        turningPoints("1/x^2");
+        turningPoints("sqrt(x)");
+        turningPoints("sin(x)^2 + cos(x)^2");
+        turningPoints("(x+1)^2 - (x^2 + 2x + 1)");
+        turningPoints("tan(x)");
+        turningPoints("x + 1/x", "max", -1, "min", 1);
+
+        describeTurningPoints("x^3 - 3x", "Turning points: max (-1, 2), min (1, -2)");
+        describeTurningPoints("x", "No turning points in view");
+        describeTurningPoints("sin(3x)", "Turning points: max (-9.9484, 1), min (-8.9012, -1), max (-7.854, 1) and 17 more");
+
         System.out.println((total - failed) + " of " + total + " tests passed");
         if (failed > 0) System.exit(1);
     }
@@ -120,6 +142,27 @@ public class GraphTest {
     private static void describe(String first, String second, String expected) {
         String actual = RootFinder.describeIntersections(Expression.parse(first), Expression.parse(second), -10, 10);
         check(actual.equals(expected), first + " and " + second + " described as " + actual);
+    }
+
+    /** Pasangan jenis dan x, misalnya "max", -1, "min", 1. Diperiksa di dua rentang seperti akar. */
+    private static void turningPoints(String text, Object... expected) {
+        for (double[] range : new double[][] {{-10, 10}, {-10.037, 9.871}}) {
+            List<RootFinder.TurningPoint> found = RootFinder.turningPoints(Expression.parse(text), range[0], range[1]);
+            boolean same = found.size() * 2 == expected.length;
+            for (int i = 0; same && i < found.size(); i++) {
+                RootFinder.TurningPoint p = found.get(i);
+                same = p.max == expected[2 * i].equals("max")
+                        && Math.abs(p.x - ((Number) expected[2 * i + 1]).doubleValue()) < 1e-6;
+            }
+            StringBuilder s = new StringBuilder();
+            for (RootFinder.TurningPoint p : found) s.append(p.max ? " max " : " min ").append(p.x);
+            check(same, "turning points of " + text + " gave" + s);
+        }
+    }
+
+    private static void describeTurningPoints(String text, String expected) {
+        String actual = RootFinder.describeTurningPoints(Expression.parse(text), -10, 10);
+        check(actual.equals(expected), text + " turning points described as " + actual);
     }
 
     private static void check(boolean ok, String message) {
