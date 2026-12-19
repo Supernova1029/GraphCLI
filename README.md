@@ -34,7 +34,9 @@ A graphing calculator for the terminal, written in plain Java. Type a function, 
 
 x -5 to 5   y -3 to 3
 y1 = x^3 - 4x   Roots in view: -2, 0, 2
+    Turning points: max (-1.1547, 3.0792), min (1.1547, -3.0792)
 y2 = 2sin(x)   Roots in view: -3.1416, 0, 3.1416
+    Turning points: max (-4.7124, 2), min (-1.5708, -2), max (1.5708, 2), min (4.7124, -2)
 y1 and y2   Intersections: (-2.18, -1.6402), (0, 0), (2.18, 1.6402)
 ```
 
@@ -46,6 +48,7 @@ The same graph saved with `--out graph.png`:
 
 - Draws up to four functions in the terminal, with colours where the terminal supports them
 - Finds the roots in the visible range
+- Finds the turning points (the highest and lowest points of each hump) in the visible range
 - Finds where the graphs intersect
 - Saves the graph as a PNG or opens it as an image
 - Interactive mode: add functions, zoom with `+` and `-`, move with `left`, `right`, `up` and `down`
@@ -87,10 +90,10 @@ Run the tests with `java GraphTest`.
 ## How it works
 
 - **`Expression`** reads the text with a recursive descent parser. Each priority level has its own method, so `2+3*4` is calculated in the right order.
-- **`RootFinder`** samples the visible range at 2,001 points. Where the sign changes, it narrows the gap with bisection. It also checks for curves that only touch the axis, such as `x^2`, and skips false crossings, such as the one in `1/x`. Intersections of `f` and `g` are the roots of `f(x) - g(x)`.
+- **`RootFinder`** samples the visible range at 2,001 points. Where the sign changes, it narrows the gap with bisection. It also checks for curves that only touch the axis, such as `x^2`, and skips false crossings, such as the one in `1/x`. Intersections of `f` and `g` are the roots of `f(x) - g(x)`. Turning points are found the same way: a sample higher or lower than both of its neighbours is narrowed down by cutting the gap into thirds, and peaks that keep growing, like the ones at the gaps in `tan(x)`, are skipped.
 - **`TerminalGraph`** splits each character into an upper and a lower half, which doubles the vertical resolution.
 - **`GraphPanel`** draws the image and the window version, and leaves a gap where a curve breaks, such as in `tan(x)`.
 
 ## Limits
 
-The search for roots and intersections is numerical. Two of them that are very close together can be missed until you use a smaller range, and only real roots are shown. Intersections are listed for the whole x range, even when their y value is above or below the view.
+The search for roots and intersections is numerical. Two of them that are very close together can be missed until you use a smaller range, and only real roots are shown. Turning points that are extremely flat, such as the one in `x^6`, can also be missed. Intersections are listed for the whole x range, even when their y value is above or below the view.
