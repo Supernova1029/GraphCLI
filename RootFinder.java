@@ -154,11 +154,26 @@ public class RootFinder {
             double height = max ? fr - b : b - fr;
             double around = max ? b - Math.min(a, c) : Math.max(a, c) - b;
             if (!isFinite(fr) || height < -1e-6 * around || height > 10 * around) continue;
+            if (!levelsOff(f, r, fr, step)) continue;
             if (points.isEmpty() || r - points.get(points.size() - 1).x > step * 0.01) {
                 points.add(new TurningPoint(r, fr, max));
             }
         }
         return points;
+    }
+
+    /**
+     * Di puncak atau lembah asli, nilai tepat di sebelahnya hampir sama. Kalau sebuah titik kebetulan jatuh
+     * di asimtot, seperti pi/2 di tan(x), nilainya sangat besar tetapi langsung anjlok di sebelahnya.
+     * Batasnya longgar supaya lembah yang sangat runcing, seperti di abs(x)^0.2, tetap terhitung.
+     */
+    private static boolean levelsOff(DoubleUnaryOperator f, double x, double y, double step) {
+        return !(drop(f, x, y, step * 1e-3) > 0.9 * drop(f, x, y, step));
+    }
+
+    /** Selisih terbesar antara y dan nilai fungsinya sejauh distance di kiri dan kanan x. */
+    private static double drop(DoubleUnaryOperator f, double x, double y, double distance) {
+        return Math.max(Math.abs(f.applyAsDouble(x - distance) - y), Math.abs(f.applyAsDouble(x + distance) - y));
     }
 
     /** Daftar titik balik dalam bentuk teks, misalnya "Turning points: max (-1, 2), min (1, -2)". */
