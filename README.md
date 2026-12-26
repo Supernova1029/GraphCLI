@@ -57,12 +57,25 @@ The same graph saved with `--out graph.png`:
 
 ## Run it
 
-You need a JDK (Java 8 or newer).
+You need a JDK, version 8 or newer ([Adoptium](https://adoptium.net) has a free one). Check it with `javac -version`.
 
 ```
+git clone https://github.com/Supernova1029/GraphCLI.git
+cd GraphCLI
 javac -encoding UTF-8 *.java
-java GraphCLI
+java GraphCLI "x^2 - 4"
 ```
+
+The `javac` line is only needed once. Put quotes around each function, and add options after it:
+
+| Command | What it does |
+|---|---|
+| `java GraphCLI` | Starts interactive mode |
+| `java GraphCLI "sin(x)" "cos(x)"` | Draws two functions together |
+| `java GraphCLI "sin(x)" --x -2pi:2pi` | Picks the range of x |
+| `java GraphCLI "x^3 - 4x" --out graph.png` | Saves the graph as an image |
+
+All the options:
 
 | Option | Meaning |
 |---|---|
@@ -97,3 +110,6 @@ Run the tests with `java GraphTest`.
 ## Limits
 
 The search for roots and intersections is numerical. Two of them that are very close together can be missed until you use a smaller range, and only real roots are shown. Turning points that are extremely flat, such as the one in `x^6`, can also be missed. Intersections are listed for the whole x range, even when their y value is above or below the view.
+## License
+
+MIT, see [LICENSE](LICENSE).
